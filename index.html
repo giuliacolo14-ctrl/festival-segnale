@@ -6,8 +6,8 @@
   <title>Segnale — Festival di design</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
 </head>
@@ -16,12 +16,11 @@
   <header class="site-header">
     <div class="container">
       <a class="brand" href="index.html">Segnale<span>Festival di design</span></a>
-     <nav aria-label="Navigazione principale">
-  <a href="index.html" aria-current="page">Home</a>
-
-  <a href="programma.html">Programma</a>
-  <a href="info.html">Info e luoghi</a>
-</nav>
+      <nav aria-label="Navigazione principale">
+        <a href="index.html" aria-current="page">Home</a>
+        <a href="programma.html">Programma</a>
+        <a href="info.html">Info e luoghi</a>
+      </nav>
     </div>
   </header>
 
@@ -51,8 +50,19 @@
       </ul>
       <p class="reading-text">Festival, sedi ed eventi sono inventati per questa esercitazione. Non rappresentano un evento reale.</p>
     </section>
+
+    <section class="content-section" aria-labelledby="notizie-titolo">
+      <p class="eyebrow">ANSA Piemonte</p>
+      <h2 id="notizie-titolo">Notizie da Torino</h2>
+      <div class="weather-card" id="contenuto-notizie" aria-live="polite">
+        Caricamento delle notizie...
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer"><div class="container"><p>Segnale · Progetto didattico · Festival immaginario</p></div></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="notizie.js"></script>
 </body>
 </html>

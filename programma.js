@@ -4,7 +4,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (!stato || !griglia) return;
 
+  // INCOLLA QUI I TUOI DUE INDIRIZZI CSV PUBBLICATI DAL FOGLIO GOOGLE
+  const URL_EVENTI = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRBfR5U4JA7VPC7WW6yl10nUCjTeoo3slOc3C0n6cNhuHSiBoExqssAZxJY56n8XFoJ1K43OaCXsiYb/pub?gid=1729367235&single=true&output=csv";
+  const URL_SEDI = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRBfR5U4JA7VPC7WW6yl10nUCjTeoo3slOc3C0n6cNhuHSiBoExqssAZxJY56n8XFoJ1K43OaCXsiYb/pub?gid=1791545642&single=true&output=csv";
+
   function formattaData(dataISO) {
+    if (!dataISO || !dataISO.includes("-")) return dataISO || "";
     const [anno, mese, giorno] = dataISO.split("-").map(Number);
     const dataObj = new Date(anno, mese - 1, giorno);
     const testo = dataObj.toLocaleDateString("it-IT", {
@@ -17,38 +22,54 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function caricaProgramma() {
     try {
-      // 1. Stato di caricamento
       stato.textContent = "Caricamento del programma...";
       stato.hidden = false;
       griglia.innerHTML = "";
 
       const [rispostaEventi, rispostaSedi] = await Promise.all([
-        fetch("dati/eventi.json"),
-        fetch("dati/sedi.json")
+        fetch(URL_EVENTI),
+        fetch(URL_SEDI)
       ]);
 
       if (!rispostaEventi.ok || !rispostaSedi.ok) {
-        throw new Error("Impossibile leggere i file dei dati.");
+        throw new Error("Impossibile leggere i fogli pubblicati.");
       }
 
-      const eventi = await rispostaEventi.json();
-      const sedi = await rispostaSedi.json();
+      const testoEventi = await rispostaEventi.text();
+      const testoSedi = await rispostaSedi.text();
 
-      // 2. Stato vuoto (eventi.json è [])
+      // Se la scheda non è pubblicata, Google restituisce una pagina HTML invece del CSV
+      if (testoEventi.trim().startsWith("<!DOCTYPE") || testoSedi.trim().startsWith("<!DOCTYPE")) {
+        throw new Error("Il collegamento non restituisce un file CSV valido.");
+      }
+
+      const eventi = Papa.parse(testoEventi, {
+        header: true,
+        skipEmptyLines: true
+      }).data;
+
+      const sedi = Papa.parse(testoSedi, {
+        header: true,
+        skipEmptyLines: true
+      }).data;
+
       if (!Array.isArray(eventi) || eventi.length === 0) {
         stato.textContent = "Nessun evento in programma.";
         stato.hidden = false;
         return;
       }
 
-      // 3. Stato di successo
       stato.textContent = "";
       stato.hidden = true;
 
-      const mappaSedi = new Map(sedi.map((sede) => [sede.id, sede.nome]));
+      // Nel CSV id e sede_id arrivano entrambi come testo ("1" === "1")
+      const mappaSedi = new Map(
+        sedi.map((sede) => [String(sede.id).trim(), sede.nome])
+      );
 
       eventi.forEach((evento) => {
-        const nomeSede = mappaSedi.get(evento.sede_id) || "Sede da definire";
+        const chiaveSede = String(evento.sede_id || "").trim();
+        const nomeSede = mappaSedi.get(chiaveSede) || "Sede da definire";
         const dataFormattata = formattaData(evento.data);
 
         const scheda = document.createElement("article");
@@ -83,10 +104,9 @@ document.addEventListener("DOMContentLoaded", () => {
         griglia.appendChild(scheda);
       });
     } catch (errore) {
-      // 4. Stato di errore
       console.error(errore);
       griglia.innerHTML = "";
-      stato.textContent = "Il programma non è disponibile.";
+      stato.textContent = "Il programma non è disponibile. Riprova più tardi.";
       stato.hidden = false;
     }
   }

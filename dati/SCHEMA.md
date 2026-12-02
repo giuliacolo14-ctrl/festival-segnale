@@ -1,64 +1,59 @@
-# Scheda dati — Festival Segnale
+# Schema dei dati — Segnale
 
-## 1. Entità
-Il modello dati è composto da due entità principali:
-- **Sede**: rappresenta i luoghi fisici che ospitano il festival.
-- **Evento**: rappresenta i singoli appuntamenti in calendario.
+## 1. Scopo e fonti dei dati
+I dati del festival **Segnale** non vengono più letti dai file JSON locali della repository, ma da un **Foglio Google pubblicato sul web** («Segnale — Dati Festival») articolato in tre schede esposte in formato **CSV** e lette lato client tramite la libreria **Papa Parse**:
+- **`eventi`**: gli appuntamenti in programma nella pagina `programma.html`.
+- **`sedi`**: i luoghi del festival collegati agli eventi.
+- **`notizie`**: le ultime cinque notizie da Torino importate dal feed RSS di ANSA Piemonte e mostrate nella Home (`index.html`).
 
-## 2. Campi, tipi ed esempi
+I file `dati/eventi.json`, `dati/sedi.json`, `dati/eventi.csv` e `dati/sedi.csv` restano nella cartella `dati/` della repository come copia locale di riferimento.
 
-### Entità `Sede` (`dati/sedi.json`)
-| Campo | Tipo | Descrizione | Esempio |
+## 2. Entità e campi
+
+### Entità `SEDE` (scheda `sedi`)
+| Campo | Tipo nel CSV | Obbligatorio | Descrizione |
 | :--- | :--- | :--- | :--- |
-| `id` | Numero intero | Identificativo univoco della sede | `1` |
-| `nome` | Stringa | Denominazione dello spazio e del plesso | `"Officina Nord – Sede centrale"` |
-| `indirizzo` | Stringa | Indirizzo stradale completo a Torino | `"Corso Duca degli Abruzzi 24, Torino"` |
+| `id` | Testo (identificativo) | Sì (Chiave primaria) | Identificativo univoco della sede (`"1"`, `"2"`, `"3"`). |
+| `nome` | Testo | Sì | Nome ufficiale della sede mostrato nelle schede del programma. |
+| `indirizzo` | Testo | Sì | Indirizzo fisico completo della sede a Torino. |
 
-### Entità `Evento` (`dati/eventi.json`)
-| Campo | Tipo | Descrizione | Esempio |
+### Entità `EVENTO` (scheda `eventi`)
+| Campo | Tipo nel CSV | Obbligatorio | Descrizione |
 | :--- | :--- | :--- | :--- |
-| `id` | Numero intero | Identificativo univoco dell'evento | `1` |
-| `titolo` | Stringa | Titolo dell'appuntamento | `"Lettere in movimento"` |
-| `data` | Stringa (ISO `YYYY-MM-DD`) | Giorno di svolgimento | `"2026-06-12"` |
-| `orario` | Stringa (`HH:MM`) | Ora di inizio | `"10:00"` |
-| `categoria` | Stringa | Tipologia di attività | `"Incontro"` |
-| `descrizione` | Stringa | Testo di presentazione dell'evento | `"Come cambia un messaggio quando cambiano le lettere?..."` |
-| `immagine` | Stringa (percorso relativo) | Percorso dell'illustrazione SVG | `"assets/lettere-in-movimento.svg"` |
-| `immagine_alt` | Stringa | Testo alternativo per l'accessibilità | `"Lettere geometriche disposte su una griglia"` |
-| `sede_id` | Numero intero | Riferimento all'ID della sede ospitante | `1` |
+| `id` | Testo (identificativo) | Sì (Chiave primaria) | Identificativo univoco dell'evento (`"1"`–`"6"`). |
+| `titolo` | Testo | Sì | Titolo dell'appuntamento. |
+| `data` | Testo (`YYYY-MM-DD`) | Sì | Data dell'evento in formato ISO (`2026-06-12`, `2026-06-13`). |
+| `orario` | Testo (`HH:MM`) | Sì | Orario di inizio dell'appuntamento (`10:00`, `14:00`, `17:00`). |
+| `categoria` | Testo | Sì | Tipologia di appuntamento (`Incontro`, `Laboratorio`, `Mostra`). |
+| `descrizione` | Testo | Sì | Testo descrittivo mostrato nella scheda evento. |
+| `immagine` | Testo (percorso relativo) | Sì | Percorso dell'illustrazione SVG nella cartella `assets/`. |
+| `immagine_alt` | Testo | Sì | Testo alternativo descrittivo per l'accessibilità dell'immagine. |
+| `sede_id` | Testo (chiave esterna) | Sì | Riferimento al campo `id` della scheda `sedi`. |
 
-## 3. Chiavi primarie ed esterne
-- **Chiave primaria di `Sede`**: `id` (numerico, univoco e stabile).
-- **Chiave primaria di `Evento`**: `id` (numerico, univoco e stabile).
-- **Chiave esterna di `Evento`**: `sede_id`, che collega ciascun evento al campo `id` della rispettiva sede in `sedi.json`.
+### Entità `NOTIZIA` (scheda `notizie`)
+| Campo | Tipo nel CSV | Obbligatorio | Descrizione |
+| :--- | :--- | :--- | :--- |
+| `titolo` | Testo | Sì | Titolo della notizia estratto dal feed RSS di ANSA Piemonte. |
+| `link` | Testo (URL) | Sì | Collegamento diretto all'articolo originale su ANSA.it. |
+| `data` | Testo (data RSS) | Sì | Data e ora di pubblicazione convertite in italiano nella pagina Home. |
 
-## 4. Relazione
-Una sede può ospitare zero o più eventi; ogni evento si svolge in una sola sede. Il collegamento avviene tramite `Evento.sede_id` che fa riferimento a `Sede.id`.
+## 3. Relazioni e vincoli di integrità
+- **Relazione `SEDE` $\rightarrow$ `EVENTO` (uno a molti):** una sede ospita più eventi; ogni evento è associato a una sola sede tramite `sede_id`.
+- **Confronto testuale:** poiché nel formato CSV tutti i valori vengono letti come stringhe di testo, `programma.js` normalizza e confronta `sede_id` e `id` come stringhe (`String(...).trim()`).
+- **Gestione riferimenti mancanti:** se `sede_id` non corrisponde ad alcuna riga in `sedi`, l'evento viene comunque mostrato con l'etichetta *"Sede da definire"*.
 
-## 5. Quantità
-- **6 eventi** (tre previsti venerdì 12 giugno 2026 e tre sabato 13 giugno 2026).
-- **3 sedi** distribuite sul territorio di Torino.
-
-## 6. Aggiornamento e pubblicazione
-I dati vengono aggiornati modificando direttamente i file `dati/eventi.json` e `dati/sedi.json` all'interno della repository Git (senza intervenire sul codice HTML) ed eseguendo il commit/push per aggiornare la pubblicazione su GitHub Pages.
-
-## 7. Che cosa mostra la pagina
-La pagina `programma.html` legge dinamicamente i due file JSON tramite JavaScript e genera la griglia degli appuntamenti, mostrando per ogni evento l'illustrazione, la data formattata, l'orario, la categoria, il titolo, la descrizione e il nome della sede associata (recuperato incrociando `sede_id` con `sedi.json`).
-
----
-
-## Schema relazionale (Mermaid)
+## 4. Diagramma relazionale
 
 ```mermaid
 erDiagram
     SEDE ||--o{ EVENTO : ospita
     SEDE {
-        number id PK
+        string id PK
         string nome
         string indirizzo
     }
     EVENTO {
-        number id PK
+        string id PK
         string titolo
         string data
         string orario
@@ -66,5 +61,10 @@ erDiagram
         string descrizione
         string immagine
         string immagine_alt
-        number sede_id FK
+        string sede_id FK
+    }
+    NOTIZIA {
+        string titolo
+        string link
+        string data
     }
